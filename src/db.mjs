@@ -203,8 +203,8 @@ function seedDefaults(db) {
 
   const defaultAgents = [
     [
-      'muse', 'Muse（跟屁虫）', '🐛', 'muse', 'subscription-web',
-      JSON.stringify({ launchUrl: '', subscription: '跟屁虫免费版', note: '走现有订阅/会话，也支持 MCP 或收件箱 API' }),
+      'muse', 'Muse', '🐛', 'muse', 'subscription-web',
+      JSON.stringify({ launchUrl: '', subscription: 'Muse Free', note: '走现有订阅/会话，也支持 MCP 或收件箱 API' }),
       JSON.stringify(['拆解任务', '文档策划', '信息整合', '综合协助']),
       'online', 10, now
     ],
@@ -233,7 +233,7 @@ function seedDefaults(db) {
       'standby', 35, now
     ],
     [
-      'antigravity', 'Antigravity（反重力）', '🌌', 'google', 'local-cli',
+      'antigravity', 'Antigravity', '🌌', 'google', 'local-cli',
       JSON.stringify({ cli: 'agy', subscription: 'Google AI Pro 订阅（Antigravity agy CLI 自动回复）', note: '走 Google AI Pro 订阅，支持本地 agy CLI 自动回话' }),
       JSON.stringify(['架构设计', '全栈实现', '深度调研', '方案评审']),
       'online', 40, now
@@ -257,8 +257,8 @@ function seedDefaults(db) {
       'standby', 49, now
     ],
     [
-      'dot', 'DOT（狗腿子）', '🐶', 'dot', 'subscription-web',
-      JSON.stringify({ launchUrl: 'https://chatgpt.com', subscription: 'ChatGPT Plus（狗腿子 / Custom GPT）', note: '轻量通用通道，能用上就用，不做定制耦合' }),
+      'dot', 'DOT', '🐶', 'dot', 'subscription-web',
+      JSON.stringify({ launchUrl: 'https://chatgpt.com', subscription: 'ChatGPT Plus（Custom GPT）', note: '轻量通用通道，能用上就用，不做定制耦合' }),
       JSON.stringify(['轻量化核对', '清单整理', '辅助文案']),
       'standby', 50, now
     ]

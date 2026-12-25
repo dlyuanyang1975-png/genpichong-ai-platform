@@ -20,7 +20,7 @@ export const PROVIDER_PRESETS = [
   { id: 'kimi-sub', name: 'Kimi（订阅/网页版）', avatar: '🌙', provider: 'moonshot', adapterType: 'subscription-web', defaultConfig: { launchUrl: 'https://kimi.moonshot.cn' } },
   { id: 'zhipu-sub', name: '智谱清言（订阅/网页版）', avatar: '🧠', provider: 'zhipu', adapterType: 'subscription-web', defaultConfig: { launchUrl: 'https://chatglm.cn' } },
   { id: 'deepseek-sub', name: 'DeepSeek（订阅/网页版）', avatar: '🐋', provider: 'deepseek', adapterType: 'subscription-web', defaultConfig: { launchUrl: 'https://chat.deepseek.com' } },
-  { id: 'mcp-agent', name: 'MCP 智能体（跟屁虫 / 反重力 / IDE）', avatar: '🔌', provider: 'mcp', adapterType: 'mcp-inbox', defaultConfig: {} },
+  { id: 'mcp-agent', name: 'MCP 智能体（Muse / Antigravity / IDE）', avatar: '🔌', provider: 'mcp', adapterType: 'mcp-inbox', defaultConfig: {} },
   { id: 'local-bridge', name: '远程本地桥接（Local Bridge）', avatar: '💻', provider: 'local', adapterType: 'local-bridge', defaultConfig: { command: 'codex' } },
   { id: 'openai-api', name: '云端 API（OpenAI 兼容 · 预留）', avatar: '🔑', provider: 'custom', adapterType: 'openai-compat', defaultConfig: { baseUrl: '', model: '' } },
   { id: 'rest-agent', name: '通用收件箱智能体（DOT 等）', avatar: '📥', provider: 'custom', adapterType: 'rest-inbox', defaultConfig: {} }

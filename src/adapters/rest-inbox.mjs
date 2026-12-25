@@ -1,6 +1,6 @@
 /**
  * 通用 REST 收件箱通道适配器：
- * 继承并升级雏形的最小权限拉模式 API，适合 DOT（狗腿子）及任何轻量外部代理。
+ * 继承并升级雏形的最小权限拉模式 API，适合 DOT 及任何轻量外部代理。
  */
 export const restInboxAdapter = {
   type: 'rest-inbox',

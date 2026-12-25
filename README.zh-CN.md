@@ -10,7 +10,7 @@
 
 - **零外部依赖**：基于 Node.js 24 原生 `node:sqlite`（WAL 模式）+ 原生 HTTP/SSE + PWA，无需繁重构建。
 - **优先走现有订阅服务（零 API 费）**：
-  - 预置 **Claude Code、Codex、ChatGPT、GROK BOT、Antigravity、Gemini、DeepSeek、MiniMax、Muse（跟屁虫）、DOT** 等通道，支持本地 CLI / 订阅直达 / MCP / Local Bridge / OpenAI 兼容 / 通用收件箱模式，**不要求填写任何 API Key**。
+  - 预置 **Claude Code、Codex、ChatGPT、GROK BOT、Antigravity、Gemini、DeepSeek、MiniMax、Muse、DOT** 等通道，支持本地 CLI / 订阅直达 / MCP / Local Bridge / OpenAI 兼容 / 通用收件箱模式，**不要求填写任何 API Key**。
   - 派活或交接时自动生成含**项目共享记忆 + 上游产物 + 目标**的完整 Context Pack，支持一键复制或自动唤醒。
 - **分工不写死**：平台不预设固定总指挥或固定程序员；主导/配合由使用者按任务临时指派，随时一键换主导。
 - **GROK BOT 式专属工作台 + 12 国语言**：左侧大厂原装矢量图标列表（带额度灯与重置倒计时），点哪个 BOT 就切到哪个专属界面；支持 12 种语言与原生本地化 `/` 斜杠快捷命令。
