@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-hygiene:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22, 24]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run automated test suite
+        run: npm test
+
+      - name: Check repository hygiene (no runtime DB, env files, or leaked paths)
+        run: |
+          if git ls-files | grep -E '(^data/|\.db($|-)|\.sqlite|\.env\.local$|^\.env$|\.log$|\.pid$|HANDOFF_.*\.md$)'; then
+            echo "Forbidden runtime or secret files are tracked in git!"
+            exit 1
+          fi
+          if git grep -nE 'C:\\Users\\|/Users/[^/]+/' -- ':!.github/workflows/ci.yml'; then
+            echo "Found personal absolute path in tracked files!"
+            exit 1
+          fi

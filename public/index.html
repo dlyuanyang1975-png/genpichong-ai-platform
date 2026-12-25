@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>跟屁虫 AI 综合平台</title>
+  <link rel="icon" type="image/png" href="/icon.png">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css?v=20261224">
+</head>
+<body>
+  <!-- 登录页 -->
+  <main id="login-view" class="login-screen hidden">
+    <section class="login-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+        <div class="brand-badge" style="margin:0">🐛 <span data-i18n="appTitle">跟屁虫 AI 综合平台</span></div>
+        <select id="login-lang-select" class="project-select" style="width:auto;max-width:155px;margin:0;padding:4px 8px" aria-label="Language"></select>
+      </div>
+      <h1 data-i18n="loginSubtitle">本地订阅协作工作台</h1>
+      <p class="muted" data-i18n="loginDesc">不写死分工 · 共享任务与记忆 · 走现有订阅零 API 费</p>
+      <form id="login-form">
+        <label><span data-i18n="username">账号</span>
+          <input name="username" value="admin" autocomplete="username" required>
+        </label>
+        <label><span data-i18n="password">密码</span>
+          <input name="password" type="password" autocomplete="current-password" required placeholder="输入启动时设置的管理员密码">
+        </label>
+        <button type="submit" class="btn-primary full" data-i18n="enterWorkspace">进入工作台</button>
+        <div id="login-error" class="error-text"></div>
+      </form>
+      <form id="force-password-form" class="hidden">
+        <p class="muted" style="margin-top:0">首次登录必须先修改初始管理员密码（至少 8 位，不可使用示例或常见弱密码）。</p>
+        <label>当前初始密码
+          <input name="oldPassword" type="password" autocomplete="current-password" required placeholder="输入刚登录使用的初始密码">
+        </label>
+        <label>新密码（至少 8 位）
+          <input name="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="设置独立高强度密码">
+        </label>
+        <label>确认新密码
+          <input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="再次输入新密码">
+        </label>
+        <button type="submit" class="btn-primary full">修改密码并进入工作台</button>
+        <button type="button" id="btn-force-logout" class="btn-ghost full" style="margin-top:8px">退出登录</button>
+        <div id="force-password-error" class="error-text"></div>
+      </form>
+    </section>
+  </main>
+
+  <!-- 主工作台（GROK BOT 式三栏 / 移动端三 Tab） -->
+  <div id="app-view" class="app-shell hidden">
+    <!-- 左侧：BOT 列表 -->
+    <aside class="sidebar pane" data-pane="bots">
+      <header class="pane-header" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <div class="brand-row">
+            <span class="logo">🐛</span>
+            <div class="brand-title" data-i18n="brandShort">跟屁虫 AI</div>
+          </div>
+          <button id="btn-add-bot" class="btn-ghost btn-sm" title="接入新智能体" data-i18n="addBot">＋ BOT</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <select id="project-select" class="project-select" style="flex:1;max-width:none;margin:0;padding:5px 8px" aria-label="切换项目"></select>
+          <button id="btn-project-settings" class="btn-primary btn-xs" style="white-space:nowrap;padding:5px 8px" title="新建独立项目或绑定本地工作区目录" data-i18n="newBindDir">📁 新建/绑目录</button>
+        </div>
+      </header>
+
+      <div id="bot-list" class="bot-list"></div>
+
+      <footer class="sidebar-footer" style="flex-wrap:wrap;gap:6px">
+        <span class="live-dot" id="sse-dot"></span>
+        <span id="user-label" class="muted">已登录</span>
+        <button id="btn-open-settings" class="btn-ghost btn-xs" title="平台设置（主题/语言/代理/密码/备份）">⚙️ 设置</button>
+        <button id="btn-logout" class="btn-ghost btn-xs" data-i18n="logout">退出</button>
+      </footer>
+    </aside>
+
+    <!-- 中间：当前 BOT 对话与派活区 -->
+    <section class="stage pane active" data-pane="chat">
+      <div id="project-banner" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px;background:#0f172a;border-bottom:1px solid var(--border);font-size:12px"></div>
+      <header class="chat-header" id="chat-header"></header>
+
+      <!-- 当前聚焦的共享任务操作条 -->
+      <div class="task-context-bar" id="task-context-bar"></div>
+
+      <!-- 共享任务时间线 / 欢迎引导 -->
+      <div class="timeline" id="timeline"></div>
+
+      <!-- 订阅直达快捷条（一键复制 Context Pack / 打开订阅页 / 录入 BOT 回复） -->
+      <div class="subscription-bar hidden" id="subscription-bar"></div>
+
+      <!-- 底部派活输入框 -->
+      <form class="composer" id="composer-form" style="position:relative">
+        <div id="slash-menu" class="slash-menu hidden" role="listbox"></div>
+        <div class="composer-mode">
+          <div id="composer-model-wrap" class="model-picker-bar hidden">
+            <span data-i18n="modelLabel">🧠 模型</span>
+            <select id="composer-model-select" class="model-select" aria-label="切换模型版本"></select>
+            <select id="composer-speed-select" class="model-select" style="max-width:105px" aria-label="响应速度档位" title="快速模式省时省额度，深度模式适合复杂难题">
+              <option value="fast" data-i18n="speedFast">⚡ 快速</option>
+              <option value="deep" data-i18n="speedDeep">🧠 深度</option>
+            </select>
+          </div>
+          <label class="mode-pill">
+            <input type="radio" name="sendMode" value="current" checked>
+            <span id="send-mode-current-label">追加到当前任务</span>
+          </label>
+          <label class="mode-pill">
+            <input type="radio" name="sendMode" value="new">
+            <span data-i18n="sendNewTask">作为新共享任务派发</span>
+          </label>
+          <button type="button" id="btn-record-bot-reply" class="btn-ghost btn-xs" data-i18n="recordBotReply">＋ 录入该 BOT 回复/产物</button>
+        </div>
+        <div class="composer-input-row">
+          <textarea id="composer-input" rows="2" placeholder="直接对当前 BOT 说话派活（Ctrl+Enter 发送）..."></textarea>
+          <button type="submit" class="btn-primary" data-i18n="sendBtn">发送派活</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 右侧：共享任务 + 共享记忆 + 额度面板 -->
+    <aside class="inspector pane" data-pane="shared">
+      <div class="inspector-tabs">
+        <button class="tab-btn active" data-tab="tasks" data-i18n="tabTasks">共享任务</button>
+        <button class="tab-btn" data-tab="memories" data-i18n="tabMemories">共享记忆</button>
+        <button class="tab-btn" data-tab="quotas" data-i18n="tabQuotas">订阅额度</button>
+      </div>
+
+      <div class="inspector-body" id="tab-tasks">
+        <div class="section-bar">
+          <span class="muted" id="task-count-label">全部共享任务</span>
+          <button id="btn-new-task" class="btn-ghost btn-xs" data-i18n="newTask">＋ 新任务</button>
+        </div>
+        <div id="shared-task-list" class="card-list"></div>
+      </div>
+
+      <div class="inspector-body hidden" id="tab-memories">
+        <div class="section-bar">
+          <span class="muted" data-i18n="memoryHint">跨 BOT 共享上下文（免重复解释）</span>
+          <button id="btn-new-memory" class="btn-ghost btn-xs" data-i18n="addMemory">＋ 记一条</button>
+        </div>
+        <div id="memory-list" class="card-list"></div>
+      </div>
+
+      <div class="inspector-body hidden" id="tab-quotas">
+        <div class="section-bar">
+          <span class="muted" data-i18n="quotaHint">各订阅额度与自动重置</span>
+          <button id="btn-new-quota" class="btn-ghost btn-xs" data-i18n="addQuota">＋ 登记</button>
+        </div>
+        <div id="quota-list" class="card-list"></div>
+      </div>
+    </aside>
+
+    <!-- 移动端底部三栏导航 -->
+    <nav class="mobile-nav">
+      <button class="mobile-nav-btn" data-pane-target="bots" data-i18n="mobileBots">🤖 BOT</button>
+      <button class="mobile-nav-btn active" data-pane-target="chat" data-i18n="mobileChat">💬 派活</button>
+      <button class="mobile-nav-btn" data-pane-target="shared" data-i18n="mobileShared">📋 任务与记忆</button>
+    </nav>
+  </div>
+
+  <!-- 通用弹窗容器 -->
+  <dialog id="modal" class="modal">
+    <form method="dialog" class="modal-box" id="modal-form">
+      <header class="modal-header">
+        <h3 id="modal-title">操作</h3>
+        <button type="button" id="modal-close" class="btn-ghost btn-xs">✕</button>
+      </header>
+      <div id="modal-body" class="modal-body"></div>
+      <footer class="modal-footer" id="modal-footer"></footer>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/app.mjs?v=20261224b"></script>
+</body>
+</html>

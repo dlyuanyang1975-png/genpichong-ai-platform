@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Runtime data, SQLite databases, logs, PIDs, and local tokens
+data/
+*.db
+*.db*
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite*
+*.sqlite3
+*.log
+*.pid
+.muse-*
+.muse-start
+.muse-token
+.muse-sending
+HANDOFF_*.md
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / Editor / Temp
+.DS_Store
+Thumbs.db
+*.bak
+*.tmp
+coverage/

@@ -1,0 +1,35 @@
+{
+  "name": "genpichong-ai-platform",
+  "version": "2.0.0",
+  "description": "跟屁虫 AI 综合平台 — GROK BOT 式多智能体协作壳与共享任务工作台",
+  "type": "module",
+  "license": "MIT",
+  "author": "GenPiChong AI Platform Contributors",
+  "keywords": [
+    "ai",
+    "multi-agent",
+    "mcp",
+    "workbench",
+    "collaboration",
+    "cli",
+    "sqlite",
+    "pwa"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dlyuanyang1975-png/genpichong-ai-platform.git"
+  },
+  "homepage": "https://github.com/dlyuanyang1975-png/genpichong-ai-platform#readme",
+  "bugs": {
+    "url": "https://github.com/dlyuanyang1975-png/genpichong-ai-platform/issues"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/platform.test.mjs",
+    "token": "node src/server.mjs token",
+    "bridge": "node bridge/local-bridge.mjs"
+  }
+}

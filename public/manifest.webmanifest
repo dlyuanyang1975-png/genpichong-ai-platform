@@ -1,0 +1,12 @@
+{
+  "name": "跟屁虫 AI 综合平台",
+  "short_name": "跟屁虫AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "/icon.png", "sizes": "256x256", "type": "image/png" }
+  ],
+  "description": "多智能体共享任务协作工作台（本地订阅模式 · 随时可扩展上云）"
+}
