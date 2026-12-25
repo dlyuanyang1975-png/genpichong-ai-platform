@@ -6,6 +6,25 @@
 
 > **GROK BOT 式多智能体共享任务工作台** — 先本地自用（全走现有订阅服务，零 API 费），随时可一键上云与开源（MIT）。
 
+## 实机演示与界面预览
+
+<p align="center">
+  <img src="./docs/media/demo.gif" alt="跟屁虫 AI 综合平台实机演示：多 BOT 切换、直接交接、跟屁虫小精灵" width="900" />
+  <br/>
+  <em>实机演示：多 BOT 独立工作区秒切换 · 一键直接交接 · 跟屁虫小精灵咬破边框出来溜达</em>
+</p>
+
+| 多智能体统一工作台（大厂原装图标 + 额度倒计时） | 步骤级依赖与局部重跑（改方向不整单重来） |
+| :---: | :---: |
+| ![工作台主界面](./docs/media/workbench-en.png) | ![步骤级局部重跑](./docs/media/steps-partial-rerun.png) |
+
+<details>
+<summary>🐛 点击查看 Claude Code 工作区与跟屁虫小精灵破框爬行实拍</summary>
+<p align="center">
+  <img src="./docs/media/zh-workbench-and-pet.png" alt="Claude Code 工作区与跟屁虫小精灵" width="900" />
+</p>
+</details>
+
 ## 核心特性
 
 - **零外部依赖**：基于 Node.js 24 原生 `node:sqlite`（WAL 模式）+ 原生 HTTP/SSE + PWA，无需繁重构建。

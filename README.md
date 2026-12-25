@@ -19,6 +19,27 @@
 
 ---
 
+## Live Preview & Screenshots
+
+<p align="center">
+  <img src="./docs/media/demo.gif" alt="GenPiChong AI Platform live demo: multi-agent switching, direct handoff, and mascot easter egg" width="900" />
+  <br/>
+  <em>Live Demo: Switching between Codex, Grok, Antigravity &amp; Claude Code · Direct Handoff · Built-in GenPiChong Web Mascot</em>
+</p>
+
+| Multi-Agent Workbench (Official Vendor Logos &amp; Quotas) | Step-Level DAG &amp; Partial Rerun |
+| :---: | :---: |
+| ![Workbench](./docs/media/workbench-en.png) | ![Steps & Partial Rerun](./docs/media/steps-partial-rerun.png) |
+
+<details>
+<summary>🐛 Click to preview Claude Code workspace &amp; GenPiChong mascot crawling out of its border</summary>
+<p align="center">
+  <img src="./docs/media/zh-workbench-and-pet.png" alt="Claude Code workspace and GenPiChong web pet mascot" width="900" />
+</p>
+</details>
+
+---
+
 ## Why GenPiChong?
 
 Most AI power users already pay for multiple subscriptions (**Claude Pro/Max**, **ChatGPT Plus / Codex**, **SuperGrok**, **Google AI Pro / Antigravity**, **DeepSeek**, **MiniMax**), yet end up copy-pasting prompts across five different tabs with zero shared memory and zero handoff discipline.
