@@ -1,69 +1,118 @@
-# 跟屁虫 AI 综合平台 v2
+# GenPiChong AI Platform v2
 
-> **GROK BOT 式多智能体共享任务工作台** — 先本地自用（全走现有订阅服务，零 API 费），随时可一键上云与开源（MIT）。
+<p align="center">
+  <strong>Zero-Dependency Multi-Agent Orchestration Workbench</strong><br/>
+  Run Claude Code, Codex, Grok, Antigravity, Gemini, DeepSeek &amp; MiniMax together in one subscription-first workspace.
+</p>
 
-## 核心特性
+<p align="center">
+  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a>
+</p>
 
-- **零外部依赖**：基于 Node.js 24 原生 `node:sqlite`（WAL 模式）+ 原生 HTTP/SSE + PWA，无需繁重构建。
-- **优先走现有订阅服务（零 API 费）**：
-  - 首批内置 **跟屁虫、Codex、GROK BOT、反重力、DOT（狗腿子）** 等通道，默认走订阅直达 / MCP / Local Bridge / 通用收件箱模式，**不要求填写任何 API Key**。
-  - 派活或交接时自动生成含**项目共享记忆 + 上游产物 + 目标**的完整 Context Pack，一键复制直达订阅页。
-- **分工不写死**：平台不预设固定总指挥或固定程序员；主导/配合由使用者按任务临时指派，随时一键换主导。
-- **GROK BOT 式界面**：左侧一排 BOT 列表（带额度灯与重置倒计时），点哪个就直接对话派活；右侧共享任务、三层共享记忆（铁律/决策/事实）与订阅额度。
-- **BOT 间直接交接**：调用 `handoff` 或界面点击「直接转交」，上下文、共享记忆与产物随任务自动流转，**不再写交接日志、不再人工传话**。
-- **服务端评审分离硬校验**：自动追踪每轮产物提交方，**产出方智能体严禁验收自己**（服务端返回 `403 REVIEW_SEPARATION_VIOLATION`）；人类管理员始终保留最高裁决权。
-- **插件式开放通道**：预置豆包、通义、Kimi、智谱、DeepSeek 等国内大厂快捷模板；新增特殊协议智能体只需在 `src/adapters/` 新增 1 个适配器文件，不动核心代码。
+<p align="center">
+  <a href="https://github.com/dlyuanyang1975-png/genpichong-ai-platform/actions/workflows/ci.yml"><img src="https://github.com/dlyuanyang1975-png/genpichong-ai-platform/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white" alt="Node.js 24+">
+  <img src="https://img.shields.io/badge/Dependencies-0-brightgreen" alt="Zero Dependencies">
+  <img src="https://img.shields.io/badge/Languages-12-orange" alt="12 Languages">
+</p>
 
-## 本地快速启动
+---
 
-1. **首次初始化（必须在同一终端中传入自定义强密码）**：
-   - 在终端中设置初始管理员密码（至少 8 位，必须替换掉下方占位符，系统会自动拦截常见弱密码、示例密码与占位符），并在**同一个终端**中启动服务完成首次建库：
-     ```powershell
-     $env:ADMIN_USER="admin"
-     $env:ADMIN_PASSWORD="<REPLACE_WITH_YOUR_STRONG_PASSWORD>"
-     node src/server.mjs
-     ```
-     或者在同一终端中通过启动脚本启动并自动打开浏览器：
-     ```powershell
-     $env:ADMIN_PASSWORD="<REPLACE_WITH_YOUR_STRONG_PASSWORD>"
-     node scripts/launch-local.mjs
-     ```
-   - **重要提示**：在 PowerShell / CMD 中通过 `$env:ADMIN_PASSWORD` 设置的临时环境变量**仅对当前终端会话生效，不会自动传递给通过 Windows 资源管理器双击启动的 `start-local.bat`**。完成首次初始化（管理员密码已加盐哈希入库）后，后续日常使用才可直接双击 `start-local.bat` 启动，无需再提供 `ADMIN_PASSWORD`。
-   - **首次登录强制改密与会话轮换**：首次使用初始密码登录后，系统会强制要求修改为独立新密码，修改完成前所有业务 API 均受服务端拦截保护；改密成功后会自动注销该账号的其他全部旧会话，并刷新当前会话凭证。
-2. 运行全链路自动化测试：
-   ```powershell
-   node --test test/platform.test.mjs
-   ```
+## Why GenPiChong?
 
-## 本地桥接（可选：把本机 Codex CLI 等接入工作台）
+Most AI power users already pay for multiple subscriptions (**Claude Pro/Max**, **ChatGPT Plus / Codex**, **SuperGrok**, **Google AI Pro / Antigravity**, **DeepSeek**, **MiniMax**), yet end up copy-pasting prompts across five different tabs with zero shared memory and zero handoff discipline.
 
-```powershell
-# 1. 为 codex 签发最小权限令牌
-node src/server.mjs token codex
+**GenPiChong AI Platform** is a lightweight, **zero-dependency** Node.js 24 (`node:sqlite` WAL + native HTTP/SSE + PWA) control plane that unifies your agents into a single chat-first workspace:
 
-# 2. 启动 Local Bridge（收到唤醒自动调用本地命令并回写产物）
-$env:PLATFORM_URL="http://127.0.0.1:3080"
-$env:AGENT_TOKEN="gpc_ag_..."
-$env:LOCAL_CMD="codex"
-node bridge/local-bridge.mjs
+- **Subscription-First (Zero Extra API Fees)**: Dispatches directly to local subscription CLIs (`claude`, `codex`, `grok`, `agy`, `gemini`, `mmx`) or generates 1-click Context Packs for web subscriptions—no mandatory API keys.
+- **No Hardcoded Org Chart**: Never locks one agent as permanent manager or reviewer. Assign `lead`, `collaborator`, or `reviewer` per task and switch leads anytime in one click.
+- **Direct Agent-to-Agent Handoffs**: Pass task goals, structured artifacts, and 3-layer shared memory (`canon` / `decision` / `fact`) directly to the next agent—no manual copy-paste logs.
+- **Server-Enforced Review Separation**: The backend tracks every artifact author and strictly blocks an agent from approving its own output (`403 REVIEW_SEPARATION_VIOLATION`). Humans always keep final authority.
+- **Step-Level Partial Rerun & Single-Agent Steering**:
+  - **Stall Visibility & Single-Step Retry**: See the current step, last activity timestamp, and stall reason (`timeout`, `quota_exhausted`, `permission_blocked`, `manual_stopped`), and retry only the stuck step with updated instructions.
+  - **Dependency-Aware Partial Rerun**: Change direction on step 2 without wasting quota redoing completed unaffected steps.
+  - **Scoped Single-Agent Steer / Stop**: Interrupt or redirect one agent on `(taskId, agentId)` while parallel agents keep working undisturbed.
+- **12-Language UI & Localized `/` Slash Commands**: English, Simplified/Traditional Chinese, Japanese, Korean, French, German, Spanish, Portuguese, Russian, Arabic (RTL), and Latin—plus model version switching, dark/light themes, quota countdowns, and an optional desktop-style web mascot easter egg.
+- **Pluggable Adapter Architecture**: Supports Local CLI, MCP JSON-RPC 2.0 (`/mcp`), Local Bridge, OpenAI-Compatible APIs, Webhook, Subscription Web, and Generic REST Inbox. Add a new agent with a single adapter or config—zero core changes.
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- **Node.js 24+** (uses built-in `node:sqlite`, zero `npm install` required)
+- *(Optional)* Any local subscription CLIs you already use, e.g.:
+  - **Claude Code**: `npm i -g @anthropic-ai/claude-code` then `claude` to sign in
+  - **Codex CLI**: `npm i -g @openai/codex` then `codex login`
+  - **Grok CLI**: `npm i -g @xai-official/grok` then `grok login`
+  - **Antigravity CLI**: `agy login`
+
+### 1. First-Time Initialization
+
+Set a strong initial admin password (at least 8 characters; weak/placeholder passwords are rejected by the server) in the **same terminal session** and start the server:
+
+**macOS / Linux (bash/zsh):**
+```bash
+git clone https://github.com/dlyuanyang1975-png/genpichong-ai-platform.git
+cd genpichong-ai-platform
+ADMIN_USER="admin" ADMIN_PASSWORD="<REPLACE_WITH_YOUR_STRONG_PASSWORD>" node src/server.mjs
 ```
 
-## 安全说明与风险提示（必读）
+**Windows (PowerShell):**
+```powershell
+git clone https://github.com/dlyuanyang1975-png/genpichong-ai-platform.git
+cd genpichong-ai-platform
+$env:ADMIN_USER="admin"
+$env:ADMIN_PASSWORD="<REPLACE_WITH_YOUR_STRONG_PASSWORD>"
+node src/server.mjs
+```
 
-- **默认关闭自动跳过权限参数**：为防止无头调用在未授权目录下自动修改文件或执行命令，开源版本默认**关闭**高危跳过权限参数（不会传 `codex` 的 `approval_policy="never"`，也不会传 `agy` 或 `claude` 的 `--dangerously-skip-permissions`）。
-- **显式开启方式（仅限本地隔离测试目录）**：如确需在本地无人值守测试工作区中自动放通，可通过以下任一方式显式启用，并可随时设回关闭（启用时服务端控制台会输出醒目的安全警告）：
-  - 环境变量：`LOCAL_CLI_ALLOW_UNSAFE_AUTO_APPROVE=1`（设为 `0` 或删除即可关闭）
-  - 单个智能体 `adapterConfig`：`{ "allowUnsafeAutoApprove": true }`（设为 `false` 可覆盖环境变量并强制关闭）
-- **使用风险**：启用自动跳过权限后，`codex`、`agy`、`claude` 等本地 CLI 将不再弹出交互确认，可能直接读写已绑定的工作目录或执行工具调用。**严禁**在包含生产数据、密钥（如 `.ssh`、`.env`）或系统目录的环境中启用，也**不要**把该模式暴露到公网多租户服务。
-- **子进程环境变量白名单隔离**：启动本地 CLI 子进程时，平台仅透传操作系统基础变量、代理配置及当前 CLI 专属认证变量，严禁继承 `ADMIN_PASSWORD`、`AGENT_TOKEN` 及其他厂商密钥。
-- **初始密码与本地监听保护**：本地示例配置 `.env.example` 默认仅监听 `127.0.0.1`（容器部署由 `docker-compose.yml` 单独设置 `HOST=0.0.0.0` 并限制宿主机端口映射到 `127.0.0.1`）；初始化拒绝示例密码和弱密码，且首次登录强制改密。
-- **数据与密钥隔离**：`.gitignore` 与 `.dockerignore` 默认排除 `data/`、`.env*`（`.env.example` 除外）、`*.db*`、`*.log`、`*.pid` 与 `.muse-*` 本地令牌文件，上传仓库前请用 `git status` 再次核查。详情请参阅 [SECURITY.md](./SECURITY.md)。
+Open `http://127.0.0.1:3080` in your browser. On your first login, you will be prompted to set a permanent password (old sessions are automatically revoked and session/CSRF tokens rotated). After initial setup, subsequent runs only need `node src/server.mjs` (or `start-local.bat` on Windows).
 
-## 后续上云预留
+### 2. Run the Full Test Suite
 
-项目已预置 `Dockerfile`、`docker-compose.yml` 与 `.env.example`，将来需要 24×7 在线运行时，部署至独立云服务器并配合 Caddy/Nginx 开启 HTTPS 即可，架构无需重写。
+```bash
+node --test test/platform.test.mjs
+```
 
-## 开源协议与第三方商标声明
+### 3. Docker Deployment (Optional)
 
-- 本项目源码采用 [MIT License](./LICENSE) 开源（`Copyright (c) 2026 Yuanyang`）。
-- `public/logos/` 目录下的厂商矢量图标来自 MIT 协议的 `@lobehub/icons` 项目；所有第三方品牌名称、Logo 与商标均归各自权利人所有，仅用于标识适配通道，不代表官方背书或合作关系。详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+```bash
+cp .env.example .env
+# Edit .env and set a strong ADMIN_PASSWORD for first-time initialization
+docker compose up -d
+```
+
+---
+
+## Local Bridge (Optional)
+
+Connect a remote or local CLI worker with a least-privilege scoped token (`gpc_ag_*`):
+
+```bash
+# 1. Issue a least-privilege token for an agent
+node src/server.mjs token codex
+
+# 2. Start Local Bridge
+PLATFORM_URL="http://127.0.0.1:3080" AGENT_TOKEN="gpc_ag_..." LOCAL_CMD="codex" node bridge/local-bridge.mjs
+```
+
+---
+
+## Security & Guardrails (Read Before Use)
+
+- **Unsafe Auto-Approve Disabled by Default**: Headless permission-skip flags (`approval_policy="never"` for `codex`, `--dangerously-skip-permissions` for `claude` and `agy`) are **OFF by default**. To opt in inside an isolated local sandbox only:
+  - Set environment variable `LOCAL_CLI_ALLOW_UNSAFE_AUTO_APPROVE=1`, **or**
+  - Set `{ "allowUnsafeAutoApprove": true }` on a specific agent's `adapterConfig` (`false` always overrides the env var).
+- **Subprocess Environment Isolation**: Child CLI processes receive only a strict allowlist of OS basics, optional proxy variables, and that CLI's own auth variables—never `ADMIN_PASSWORD`, `AGENT_TOKEN`, or cross-provider keys.
+- **Workspace Guardrails**: Blocks binding system directories, `.ssh`, or secret directories as project workspaces.
+- **Local-Only Binding by Default**: Listens on `127.0.0.1:3080` by default. See [SECURITY.md](./SECURITY.md) for full details.
+
+---
+
+## License & Third-Party Notices
+
+- Source code is licensed under the [MIT License](./LICENSE) (`Copyright (c) 2026 Yuanyang`).
+- Vendor SVG icons in `public/logos/` are sourced from `@lobehub/icons` (MIT). All third-party product names, logos, and trademarks belong to their respective owners and are used solely for adapter identification with no implied affiliation or endorsement. See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
