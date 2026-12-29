@@ -364,9 +364,15 @@ export function createWechatIlinkGateway({
         saveState()
         emitStatus()
         taskReplyRoute.set(Number(taskId), { toUserId: fromUser, contextToken, updatedAt: Date.now() })
+        if (target.adapterType === 'local-cli') {
+          await sendText(fromUser, contextToken, `⏳ Dispatched to ${target.avatar} ${target.name} (local CLI, ~15-40s). Reply will arrive here automatically...`)
+        }
         await onDispatchMessage?.({ taskId, agentId: target.id, prompt, isNewTask: true })
       } else {
         taskReplyRoute.set(Number(taskId), { toUserId: fromUser, contextToken, updatedAt: Date.now() })
+        if (target.adapterType === 'local-cli') {
+          await sendText(fromUser, contextToken, `⏳ Working with ${target.avatar} ${target.name}, reply will push here once ready...`)
+        }
         await onDispatchMessage?.({ taskId, agentId: target.id, prompt, isNewTask: false })
       }
     } catch (err) {
