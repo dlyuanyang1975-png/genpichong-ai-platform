@@ -840,6 +840,29 @@ test('微信官方 iLink 通道：多 BOT 指令路由解析、状态脱敏与�
     assert.equal(updated.status, 200)
     assert.equal(updated.data.defaultAgentId, 'claude')
     assert.equal(updated.data.keepAwake, true)
+
+    const museTokRes = await admin.req('/api/agents/muse/token', { method: 'POST', body: {} })
+    const museTok = museTokRes.data.token
+    const listBots = await fetch(`${srv.baseUrl}/api/agent/agents`, { headers: { Authorization: `Bearer ${museTok}` } })
+    assert.equal(listBots.status, 200)
+    const bots = await listBots.json()
+    assert.ok(bots.some((b) => b.id === 'codex'))
+
+    const remoteTask = await fetch(`${srv.baseUrl}/api/agent/tasks`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${museTok}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Muse Remote Orchestration Test', goal: 'Draft checklist', leadAgentId: 'dot', dispatch: false })
+    })
+    assert.equal(remoteTask.status, 201)
+    const remoteTaskJson = await remoteTask.json()
+    assert.equal(remoteTaskJson.task.lead.agent_id, 'dot')
+
+    const fetchDetail = await fetch(`${srv.baseUrl}/api/agent/tasks/${remoteTaskJson.task.id}`, {
+      headers: { Authorization: `Bearer ${museTok}` }
+    })
+    assert.equal(fetchDetail.status, 200)
+    const detailJson = await fetchDetail.json()
+    assert.equal(detailJson.id, remoteTaskJson.task.id)
   } finally {
     await srv.close()
   }

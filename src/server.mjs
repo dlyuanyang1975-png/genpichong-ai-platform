@@ -388,6 +388,20 @@ export function createPlatformServer(options = {}) {
       // 5. 智能体专用 REST API（支持收件箱、交接、产物、评审、共享记忆）
       // ----------------------------------------------------------------
       if (pathname.startsWith('/api/agent/')) {
+        if (method === 'GET' && pathname === '/api/agent/agents') {
+          requireAgent(req, 'task:read')
+          return sendJson(res, 200, engine.listAgents().map((a) => ({
+            id: a.id,
+            name: a.name,
+            avatar: a.avatar,
+            adapterType: a.adapterType,
+            capabilities: a.capabilities,
+            onlineStatus: a.onlineStatus,
+            activeTaskCount: a.activeTaskCount,
+            quotas: a.quotas
+          })))
+        }
+
         if (method === 'GET' && pathname === '/api/agent/tasks') {
           const agent = requireAgent(req, 'task:read')
           const onlyMine = url.searchParams.get('mine') !== '0'
@@ -395,7 +409,49 @@ export function createPlatformServer(options = {}) {
           return sendJson(res, 200, engine.listTasks({ agentId: onlyMine ? agent.id : undefined, status }))
         }
 
-        const taskActionMatch = pathname.match(/^\/api\/agent\/tasks\/(\d+)\/(context|claim|message|artifact|handoff|review)$/)
+        if (method === 'POST' && pathname === '/api/agent/tasks') {
+          const caller = requireAgent(req, 'task:write')
+          const body = await readJsonBody(req)
+          const leadAgentId = body.leadAgentId || body.agentId || ''
+          const task = engine.createTask({
+            projectId: body.projectId || 'default',
+            parentId: body.parentId || null,
+            title: body.title || String(body.goal || body.prompt || '').slice(0, 40) || '外部调度任务',
+            goal: body.goal || body.prompt || '',
+            leadAgentId: leadAgentId || caller.id,
+            collaboratorIds: Array.isArray(body.collaboratorIds) ? body.collaboratorIds : [],
+            priority: body.priority || 'normal',
+            createdBy: caller.id
+          })
+          let dispatch = null
+          const targetId = leadAgentId || caller.id
+          if (targetId && targetId !== caller.id && body.dispatch !== false) {
+            const target = engine.getAgentForDispatch(targetId)
+            if (target) {
+              const contextPack = engine.buildContextPack(task.id, body.prompt || body.goal || task.title)
+              dispatch = await adapters.dispatch(target, {
+                event: 'task.created',
+                taskId: task.id,
+                prompt: body.prompt || body.goal || task.title,
+                contextPack
+              }).catch((err) => ({ delivered: false, error: err.message }))
+              if (dispatch?.reply) {
+                await processAgentReply(task.id, target.id, dispatch.reply, 0)
+              } else if (dispatch?.error) {
+                engine.postMessage(task.id, { actorType: 'agent', actorId: target.id, content: `⚠️ 调用失败：${dispatch.error}` })
+              }
+            }
+          }
+          return sendJson(res, 201, { task: engine.getTask(task.id, true), dispatch })
+        }
+
+        const taskGetMatch = pathname.match(/^\/api\/agent\/tasks\/(\d+)$/)
+        if (taskGetMatch && method === 'GET') {
+          requireAgent(req, 'task:read')
+          return sendJson(res, 200, engine.getTask(Number(taskGetMatch[1]), true))
+        }
+
+        const taskActionMatch = pathname.match(/^\/api\/agent\/tasks\/(\d+)\/(context|claim|message|artifact|handoff|review|dispatch)$/)
         if (taskActionMatch) {
           const [, idStr, action] = taskActionMatch
           const taskId = Number(idStr)
@@ -403,6 +459,29 @@ export function createPlatformServer(options = {}) {
           if (method === 'GET' && action === 'context') {
             requireAgent(req, 'task:read')
             return sendJson(res, 200, engine.buildContextPack(taskId))
+          }
+          if (method === 'POST' && action === 'dispatch') {
+            const caller = requireAgent(req, 'task:write')
+            const body = await readJsonBody(req)
+            const targetId = body.agentId || body.toAgentId
+            if (!targetId) throw new HttpError(400, '缺少目标智能体 agentId')
+            const target = engine.getAgentForDispatch(targetId)
+            if (!target) throw new HttpError(404, `未找到目标 BOT: ${targetId}`)
+            const prompt = String(body.prompt || body.content || '').trim()
+            if (prompt) {
+              engine.postMessage(taskId, { actorType: 'agent', actorId: caller.id, targetAgentId: target.id, content: prompt })
+            }
+            const contextPack = engine.buildContextPack(taskId, prompt)
+            const dispatch = await adapters.dispatch(target, {
+              event: 'task.dispatch',
+              taskId,
+              prompt: prompt || contextPack.goal || contextPack.title,
+              contextPack
+            }).catch((err) => ({ delivered: false, error: err.message }))
+            if (dispatch?.reply) {
+              await processAgentReply(taskId, target.id, dispatch.reply, 0)
+            }
+            return sendJson(res, 200, { task: engine.getTask(taskId, true), dispatch })
           }
           if (method === 'POST' && action === 'claim') {
             const agent = requireAgent(req, 'task:write')
