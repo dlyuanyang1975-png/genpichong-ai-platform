@@ -589,7 +589,19 @@ export function createPlatformServer(options = {}) {
         }
         if (method === 'PATCH' && pathname === '/api/settings') {
           const body = await readJsonBody(req)
-          const proxyUrl = String(body.proxyUrl || '').trim()
+          const rawProxy = String(body.proxyUrl || '').trim()
+          if (/[\r\n\0]/.test(rawProxy)) {
+            throw new HttpError(400, '代理地址包含非法控制字符或换行符', 'INVALID_PROXY_URL')
+          }
+          let proxyUrl = ''
+          if (rawProxy) {
+            let parsed
+            try { parsed = new URL(rawProxy) } catch { throw new HttpError(400, '代理地址不是合法的 URL', 'INVALID_PROXY_URL') }
+            if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) {
+              throw new HttpError(400, '代理地址仅支持 http:// 或 https:// 协议', 'INVALID_PROXY_URL')
+            }
+            proxyUrl = parsed.origin + (parsed.pathname && parsed.pathname !== '/' ? parsed.pathname : '')
+          }
           const cliTimeoutSec = Math.max(30, Math.min(600, Number(body.cliTimeoutSec || 180)))
           if (proxyUrl) {
             process.env.HTTP_PROXY = proxyUrl

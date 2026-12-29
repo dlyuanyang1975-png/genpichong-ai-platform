@@ -863,6 +863,21 @@ test('微信官方 iLink 通道：多 BOT 指令路由解析、状态脱敏与�
     assert.equal(fetchDetail.status, 200)
     const detailJson = await fetchDetail.json()
     assert.equal(detailJson.id, remoteTaskJson.task.id)
+
+    // 代理地址防 .env.local 配置注入与协议白名单校验
+    const badProxy1 = await admin.req('/api/settings', {
+      method: 'PATCH',
+      body: { proxyUrl: 'http://127.0.0.1:7890\nADMIN_PASSWORD=hacked' }
+    })
+    assert.equal(badProxy1.status, 400)
+    assert.equal(badProxy1.data.code, 'INVALID_PROXY_URL')
+
+    const badProxy2 = await admin.req('/api/settings', {
+      method: 'PATCH',
+      body: { proxyUrl: 'file:///etc/passwd' }
+    })
+    assert.equal(badProxy2.status, 400)
+    assert.equal(badProxy2.data.code, 'INVALID_PROXY_URL')
   } finally {
     await srv.close()
   }
