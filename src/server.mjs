@@ -7,6 +7,7 @@ import { createAuth } from './auth.mjs'
 import { createEngine, HttpError } from './engine.mjs'
 import { createAdapterRegistry } from './adapters/index.mjs'
 import { handleMcpRequest } from './mcp.mjs'
+import { createWechatIlinkGateway } from './wechat-ilink.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PUBLIC_DIR = join(__dirname, '..', 'public')
@@ -96,6 +97,7 @@ export function createPlatformServer(options = {}) {
 
     if (cleanReply) {
       engine.postMessage(taskId, { actorType: 'agent', actorId: agentId, content: cleanReply })
+      wechatIlink?.notifyTaskReply(taskId, agentId, cleanReply).catch(() => {})
     }
 
     if (match) {
@@ -167,6 +169,57 @@ export function createPlatformServer(options = {}) {
         }
       } catch {}
       processAgentReply(taskId, agentId, reply, handoffDepth).catch(() => {})
+    }
+  })
+
+  const wechatIlink = createWechatIlinkGateway({
+    dataDir: options.dataDir || env.DATA_DIR || 'data',
+    engine,
+    onBroadcast: broadcast,
+    async onDispatchMessage({ taskId, agentId, prompt, isNewTask }) {
+      if (!isNewTask) {
+        engine.postMessage(taskId, { actorType: 'user', actorId: 'user', targetAgentId: agentId, content: `[WeChat] ${prompt}` })
+      }
+      const target = engine.getAgentForDispatch(agentId)
+      if (!target) throw new Error(`未知智能体: ${agentId}`)
+      const contextPack = engine.buildContextPack(taskId, prompt)
+      const dispatch = await adapters.dispatch(target, {
+        event: isNewTask ? 'task.created' : 'task.message',
+        taskId,
+        prompt,
+        contextPack
+      })
+      if (dispatch?.reply) {
+        await processAgentReply(taskId, target.id, dispatch.reply, 0)
+      } else if (dispatch?.delivered === false && dispatch?.note) {
+        await wechatIlink.notifyTaskReply(taskId, target.id, `⚠️ ${dispatch.note}`)
+      }
+    },
+    async onHandoff({ taskId, toAgentId, nextGoal }) {
+      const curTask = engine.getTask(taskId, true)
+      const prevAgentMsgs = curTask.events.filter((e) => e.actor_type === 'agent' && e.content.length > 20)
+      const latest = prevAgentMsgs[prevAgentMsgs.length - 1]
+      const result = engine.handoffTask(taskId, {
+        fromActorType: curTask.lead ? 'agent' : 'user',
+        fromActorId: curTask.lead?.agent_id || 'user',
+        toAgentId,
+        nextGoal,
+        artifactTitle: latest ? `${latest.actor_id} 阶段输出` : '',
+        artifactContent: latest ? latest.content : ''
+      })
+      const target = engine.getAgentForDispatch(toAgentId)
+      if (target) {
+        const dispatch = await adapters.dispatch(target, {
+          event: 'task.handoff',
+          taskId,
+          prompt: nextGoal,
+          contextPack: result.contextPack,
+          handoffDepth: 1
+        })
+        if (dispatch?.reply) {
+          await processAgentReply(taskId, target.id, dispatch.reply, 1)
+        }
+      }
     }
   })
 
@@ -844,6 +897,20 @@ export function createPlatformServer(options = {}) {
           }
         }
 
+        // 微信官方 iLink 通道管理（扫码绑定 / 断连 / 默认 BOT 与防休眠）
+        if (method === 'GET' && pathname === '/api/wechat/status') {
+          return sendJson(res, 200, wechatIlink.getStatus())
+        }
+        if (method === 'POST' && pathname === '/api/wechat/qr') {
+          return sendJson(res, 200, await wechatIlink.startQrLogin())
+        }
+        if (method === 'POST' && pathname === '/api/wechat/disconnect') {
+          return sendJson(res, 200, wechatIlink.disconnect())
+        }
+        if (method === 'PATCH' && pathname === '/api/wechat/config') {
+          return sendJson(res, 200, wechatIlink.updateConfig(await readJsonBody(req)))
+        }
+
         // 额度管理
         if (method === 'GET' && pathname === '/api/quotas') {
           return sendJson(res, 200, engine.listQuotas())
@@ -900,7 +967,8 @@ export function createPlatformServer(options = {}) {
   }
 
   const server = http.createServer(handleRequest)
-  return { server, db, auth, engine, adapters }
+  server.on('close', () => wechatIlink.stop())
+  return { server, db, auth, engine, adapters, wechatIlink }
 }
 
 // CLI 直接运行入口

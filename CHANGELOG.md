@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-12-29
+
+### Added
+- **Built-in WeChat Official iLink 1-Click QR Bridge (`src/wechat-ilink.mjs`)**: Control all platform agents (`@claude`, `@codex`, `@grok`, `@antigravity`, `@deepseek`, `/switch`, `/handoff`, `/status`, `/new`) directly from personal WeChat with zero VPN needed on mobile.
+- **Anti-Sleep Protection Toggle**: Optional keep-awake guard in Settings so your home computer stays awake to execute WeChat-dispatched AI tasks while you are away.
+- Automated unit & API tests for WeChat multi-BOT command routing, token redaction, and keep-awake configuration (8/8 tests passing).
+
 ## [2.0.0] - 2026-12-25
 
 ### Added

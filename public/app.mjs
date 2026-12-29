@@ -1370,8 +1370,15 @@ $('#composer-input').addEventListener('keydown', (e) => {
 })
 
 async function openSettingsModal() {
-  const srvSettings = await api('/api/settings').catch(() => ({ proxyUrl: '', cliTimeoutSec: 180, version: '2.0.0', dataDir: 'data' }))
+  const [srvSettings, wxStatus] = await Promise.all([
+    api('/api/settings').catch(() => ({ proxyUrl: '', cliTimeoutSec: 180, version: '2.0.0', dataDir: 'data' })),
+    api('/api/wechat/status').catch(() => ({ phase: 'idle', connected: false, defaultAgentId: 'antigravity', keepAwake: false }))
+  ])
   const langOpts = LANGUAGES.map((l) => `<option value="${l.code}" ${l.code === state.lang ? 'selected' : ''}>${l.label}</option>`).join('')
+  const wxBotOpts = state.agents.map((a) => `<option value="${esc(a.id)}" ${a.id === (wxStatus.defaultAgentId || 'antigravity') ? 'selected' : ''}>${esc(a.avatar)} ${esc(a.name)}</option>`).join('')
+  const wxStatusText = wxStatus.connected
+    ? `🟢 已连接微信（${esc(wxStatus.botId || '已授权')}${wxStatus.ownerBound ? ' · 已绑定主人' : ' · 请发一条消息绑定主人'}）`
+    : (wxStatus.phase === 'qr_scaned' ? '📲 已扫码，请在手机微信上点确认' : (wxStatus.phase === 'qr_wait' ? '📱 请用手机微信扫描下方二维码' : '⚪ 未连接（随时可扫码接入；注意：同一微信号同一时间只能挂一个 ClawBot）'))
   openModal('⚙️ 平台设置中心', `
     <div style="display:flex;flex-direction:column;gap:14px">
       <section style="padding-bottom:10px;border-bottom:1px solid var(--border)">
@@ -1406,6 +1413,26 @@ async function openSettingsModal() {
         </label>
         <label>⏱️ 精灵静置唤醒时间（秒，默认 30 秒，范围 5~600）
           <input name="webPetIdleSec" type="number" min="5" max="600" value="${Number(localStorage.getItem('gpc_web_pet_idle_sec')) || 30}">
+        </label>
+      </section>
+
+      <section style="padding-bottom:10px;border-bottom:1px solid var(--border)">
+        <div style="font-weight:700;margin-bottom:8px">📱 微信官方 iLink 一键接入（手机免 VPN · 指挥全平台 AI）</div>
+        <div id="wx-status-line" class="muted" style="margin-bottom:8px">${wxStatusText}</div>
+        ${wxStatus.lastError ? `<div class="error-text" style="margin-bottom:6px">${esc(wxStatus.lastError)}</div>` : ''}
+        <div id="wx-qr-wrap" style="display:${wxStatus.qrContent ? 'flex' : 'none'};justify-content:center;margin:10px 0">
+          ${wxStatus.qrContent ? `<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=${encodeURIComponent(wxStatus.qrContent)}" alt="WeChat QR" style="width:200px;height:200px;border-radius:10px;background:#fff;padding:6px" />` : ''}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button type="button" class="btn-primary btn-xs" id="btn-wx-qr">📱 ${wxStatus.connected ? '重新扫码绑定' : '生成微信扫码二维码'}</button>
+          ${wxStatus.connected ? '<button type="button" class="btn-ghost btn-xs" id="btn-wx-disconnect">🔌 断开微信连接</button>' : ''}
+        </div>
+        <label>微信默认对话 AI（微信里可随时用 @claude / @codex / /切 / /交接 / /状态 / /帮助）
+          <select name="wxDefaultAgentId">${wxBotOpts}</select>
+        </label>
+        <label class="mode-pill" style="margin-top:6px">
+          <input type="checkbox" name="wxKeepAwake" value="1" ${wxStatus.keepAwake ? 'checked' : ''}>
+          🔋 开启防休眠保护（平台运行时阻止电脑自动休眠，人在外面微信发活不掉线）
         </label>
       </section>
 
@@ -1454,6 +1481,14 @@ async function openSettingsModal() {
       }
     })
 
+    await api('/api/wechat/config', {
+      method: 'PATCH',
+      body: {
+        defaultAgentId: fd.get('wxDefaultAgentId') || 'antigravity',
+        keepAwake: fd.get('wxKeepAwake') === '1'
+      }
+    }).catch(() => {})
+
     const oldPassword = String(fd.get('oldPassword') || '')
     const newPassword = String(fd.get('newPassword') || '')
     if (oldPassword || newPassword) {
@@ -1476,6 +1511,55 @@ async function openSettingsModal() {
       a.click()
       URL.revokeObjectURL(a.href)
       toast('✅ 备份文件已下载')
+    } catch (err) {
+      toast(err.message)
+    }
+  })
+
+  let wxPollTimer = null
+  const stopWxPoll = () => { if (wxPollTimer) { clearInterval(wxPollTimer); wxPollTimer = null } }
+  $('#modal')?.addEventListener('close', stopWxPoll, { once: true })
+
+  $('#btn-wx-qr')?.addEventListener('click', async () => {
+    const statusLine = $('#wx-status-line')
+    const qrWrap = $('#wx-qr-wrap')
+    try {
+      if (statusLine) statusLine.textContent = '⏳ 正在向腾讯官方 iLink 申请扫码二维码...'
+      const st = await api('/api/wechat/qr', { method: 'POST', body: {} })
+      if (st.qrContent && qrWrap) {
+        qrWrap.style.display = 'flex'
+        qrWrap.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=${encodeURIComponent(st.qrContent)}" alt="WeChat QR" style="width:200px;height:200px;border-radius:10px;background:#fff;padding:6px" />`
+      }
+      if (statusLine) statusLine.textContent = '📱 请打开手机微信扫一扫并在手机上点确认'
+      stopWxPoll()
+      wxPollTimer = setInterval(async () => {
+        try {
+          const cur = await api('/api/wechat/status')
+          if (cur.phase === 'qr_scaned' && statusLine) {
+            statusLine.textContent = '📲 已扫码，请在手机微信上点确认登录'
+          } else if (cur.connected) {
+            stopWxPoll()
+            if (qrWrap) qrWrap.style.display = 'none'
+            if (statusLine) statusLine.textContent = `🟢 已连接微信（${cur.botId || '已授权'}）！现在可以直接在微信里发消息指挥全部 AI`
+            toast('🎉 微信已成功接入全平台！')
+          } else if (cur.lastError && cur.phase === 'idle') {
+            stopWxPoll()
+            if (statusLine) statusLine.textContent = `⚠️ ${cur.lastError}`
+          }
+        } catch {}
+      }, 1800)
+    } catch (err) {
+      if (statusLine) statusLine.textContent = `⚠️ ${err.message}`
+      toast(err.message)
+    }
+  })
+
+  $('#btn-wx-disconnect')?.addEventListener('click', async () => {
+    try {
+      stopWxPoll()
+      await api('/api/wechat/disconnect', { method: 'POST', body: {} })
+      toast('已断开微信连接')
+      $('#modal')?.close()
     } catch (err) {
       toast(err.message)
     }

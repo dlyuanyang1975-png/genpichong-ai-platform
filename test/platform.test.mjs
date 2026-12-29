@@ -9,6 +9,7 @@ import { createPlatformServer } from '../src/server.mjs'
 import { initDb } from '../src/db.mjs'
 import { createAuth, validateAdminPassword } from '../src/auth.mjs'
 import { validateLocalCli, buildLocalCliArgs, isUnsafeAutoApproveEnabled, buildSafeChildEnv } from '../src/adapters/local-cli.mjs'
+import { parseWechatCommand, resolveWechatBotAlias } from '../src/wechat-ilink.mjs'
 import { prepareLaunchEnv, parseEnvLines, hasAdminInDb } from '../scripts/launch-local.mjs'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -809,6 +810,36 @@ test('AgentTeams 三机制：停滞可视与单步重试、步骤级局部重跑
     })
     assert.equal(steered.status, 200)
     assert.equal(steered.data.task.stallReason, '')
+  } finally {
+    await srv.close()
+  }
+})
+
+test('微信官方 iLink 通道：多 BOT 指令路由解析、状态脱敏与防休眠配置校验', async () => {
+  assert.equal(resolveWechatBotAlias('反重力'), 'antigravity')
+  assert.equal(resolveWechatBotAlias('Claude'), 'claude')
+  assert.deepEqual(parseWechatCommand('/help'), { type: 'help' })
+  assert.deepEqual(parseWechatCommand('/status'), { type: 'status' })
+  assert.deepEqual(parseWechatCommand('/switch codex'), { type: 'switch', rawTarget: 'codex', agentId: 'codex' })
+  assert.deepEqual(parseWechatCommand('/handoff claude draft spec'), { type: 'handoff', rawTarget: 'claude', agentId: 'claude', nextGoal: 'draft spec' })
+  assert.deepEqual(parseWechatCommand('@grok check latest release'), { type: 'mention', agentId: 'grok', prompt: 'check latest release' })
+  assert.deepEqual(parseWechatCommand('plain prompt'), { type: 'message', prompt: 'plain prompt' })
+
+  const srv = await startTestServer(':memory:')
+  try {
+    const admin = await loginAsAdmin(srv.baseUrl)
+    const st = await admin.req('/api/wechat/status')
+    assert.equal(st.status, 200)
+    assert.equal(st.data.connected, false)
+    assert.equal('botToken' in st.data, false, '严禁向前端暴露 botToken')
+
+    const updated = await admin.req('/api/wechat/config', {
+      method: 'PATCH',
+      body: { defaultAgentId: 'claude', keepAwake: true }
+    })
+    assert.equal(updated.status, 200)
+    assert.equal(updated.data.defaultAgentId, 'claude')
+    assert.equal(updated.data.keepAwake, true)
   } finally {
     await srv.close()
   }

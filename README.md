@@ -56,6 +56,7 @@ Most AI power users already pay for multiple subscriptions (**Claude Pro/Max**, 
   - **Scoped Single-Agent Steer / Stop**: Interrupt or redirect one agent on `(taskId, agentId)` while parallel agents keep working undisturbed.
 - **12-Language UI & Localized `/` Slash Commands**: English, Simplified/Traditional Chinese, Japanese, Korean, French, German, Spanish, Portuguese, Russian, Arabic (RTL), and Latin—plus model version switching, dark/light themes, quota countdowns, and an optional desktop-style web mascot easter egg.
 - **Pluggable Adapter Architecture**: Supports Local CLI, MCP JSON-RPC 2.0 (`/mcp`), Local Bridge, OpenAI-Compatible APIs, Webhook, Subscription Web, and Generic REST Inbox. Add a new agent with a single adapter or config—zero core changes.
+- **Built-in WeChat Official iLink Bridge (Phone Zero-VPN)**: Open **⚙️ Settings → WeChat Official iLink**, scan the QR code once, and command every AI from your phone's WeChat (`@claude`, `@codex`, `@grok`, `/switch`, `/handoff`, `/status`)—plus an optional 1-click **Anti-Sleep Guard** so your desktop stays online while you're away.
 
 ---
 
